@@ -1,11 +1,12 @@
 import re
 
 from django.apps import apps
+from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import Http404
 from django.shortcuts import render
 from wagtail.admin.modal_workflow import render_modal_workflow
+from wagtail.search.backends import get_search_backend
 from wagtail.search.index import Indexed
-from wagtail.utils.pagination import paginate
 
 from . import registry
 
@@ -53,7 +54,11 @@ def chooser(request, app_label, model_name, filter_name=None):
     is_searching = is_searchable and request.GET.get('q')
 
     if is_searching:
-        qs = qs.search(request.GET['q'])
+        try:
+            qs = qs.search(request.GET['q'])
+        except AttributeError:
+            s = get_search_backend()
+            qs = s.search(request.GET['q'], qs)
 
     if filter_name is not None:
         try:
@@ -65,7 +70,18 @@ def chooser(request, app_label, model_name, filter_name=None):
         except TypeError:
             qs = filter_func(qs)
 
-    paginator, page = paginate(request, qs, per_page=10)
+    paginator = Paginator(qs, per_page=10)
+    page_number = request.GET.get('p', 1)
+    try:
+        page = paginator.get_page(page_number)
+    except AttributeError:  # Django < 2.0
+        try:
+            page = paginator.page(page_number)
+        except PageNotAnInteger:
+            page = paginator.page(1)
+        except EmptyPage:
+            page = paginator.page(paginator.num_pages)
+
     ajax = 'ajax' in request.GET
 
     context = {
@@ -77,14 +93,15 @@ def chooser(request, app_label, model_name, filter_name=None):
         'object_list': page.object_list,
         'is_searchable': is_searchable,
         'is_searching': is_searching,
+        'results_template_name': chooser.get_modal_results_template(request),
     }
 
     if ajax:
-        return render(request, 'wagtailmodelchooser/results.html', context)
+        return render(request, context['results_template_name'], context)
     else:
         return render_modal_workflow(
             request,
-            'wagtailmodelchooser/modal.html',
+            chooser.get_modal_template(request),
             None,  # Deprecated argument (still required in Wagtail 2.2)
             template_vars=context,
             json_data={
