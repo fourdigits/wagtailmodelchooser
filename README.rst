@@ -22,7 +22,7 @@ Then add it to your ``INSTALLED_APPS``:
         # ...
     ]
 
-It works with Wagtail 2.2 and upwards.
+It works with Wagtail 5.2 and upwards.
 For older versions of Wagtail check previous versions of the package.
 
 Quick start
@@ -51,10 +51,10 @@ or ``ModelChooserBlock`` in a ``StreamField`` definition:
 
 .. code:: python
 
-    from wagtail.wagtailcore.blocks import RichTextBlock
-    from wagtail.wagtailcore.fields import StreamField
-    from wagtail.wagtailcore.models import Page
-    from wagtail.wagtailadmin.edit_handlers import FieldPanel, StreamFieldPanel
+    from wagtail.admin.panels import FieldPanel
+    from wagtail.blocks import RichTextBlock
+    from wagtail.fields import StreamField
+    from wagtail.models import Page
     from wagtailmodelchooser.blocks import ModelChooserBlock
     from wagtailmodelchooser.edit_handlers import ModelChooserPanel
 
@@ -71,10 +71,10 @@ or ``ModelChooserBlock`` in a ``StreamField`` definition:
         body = StreamField([
             ('text', RichTextBlock()),
             ('author', ModelChooserBlock('books.Author')),
-        ])
+        ], use_json_field=True)
 
         content_panels = [
-            StreamFieldPanel('body'),
+            FieldPanel('body'),
         ]
 
 Customisation options

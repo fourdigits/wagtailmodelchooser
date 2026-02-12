@@ -1,8 +1,8 @@
 from django.db import models
-from wagtail.admin.edit_handlers import StreamFieldPanel
-from wagtail.core.blocks import RichTextBlock
-from wagtail.core.fields import StreamField
-from wagtail.core.models import Page
+from wagtail.admin.panels import FieldPanel
+from wagtail.blocks import RichTextBlock
+from wagtail.fields import StreamField
+from wagtail.models import Page
 from wagtail.search import index
 from wagtail.search.queryset import SearchableQuerySetMixin
 
@@ -66,13 +66,13 @@ class ContentPage(Page):
         ('text', RichTextBlock()),
         ('author', ModelChooserBlock(Author)),
         ('book', ModelChooserBlock(Book)),
-    ])
+    ], use_json_field=True)
 
     favourite_book = models.ForeignKey(
         Book, blank=True, null=True, on_delete=models.SET_NULL,
         related_name='+')
 
     content_panels = Page.content_panels + [
-        StreamFieldPanel('body'),
+        FieldPanel('body'),
         ModelChooserPanel('favourite_book'),
     ]

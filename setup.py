@@ -20,7 +20,7 @@ setup(
     author_email='developers@neonjungle.studio',
     url='https://github.com/takeflight/wagtailmodelchooser/',
 
-    install_requires=['wagtail>=2.2'],
+    install_requires=['wagtail>=5.2'],
     zip_safe=False,
     license='BSD License',
 

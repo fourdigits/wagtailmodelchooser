@@ -4,11 +4,11 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from wagtail import VERSION as WAGTAIL_VERSION
-from wagtail.admin.widgets import AdminChooser
+from wagtail.admin.widgets import BaseChooser
 
 try:
-    from wagtail.core.telepath import register
-    from wagtail.core.widget_adapters import WidgetAdapter
+    from wagtail.telepath import register
+    from wagtail.widget_adapters import WidgetAdapter
 except ImportError:  # do-nothing fallback for Wagtail <2.13
     def register(adapter, cls):
         pass
@@ -17,7 +17,7 @@ except ImportError:  # do-nothing fallback for Wagtail <2.13
         pass
 
 
-class AdminModelChooser(AdminChooser):
+class AdminModelChooser(BaseChooser):
     show_edit_link = False
 
     def __init__(self, model, filter_name=None, **kwargs):
@@ -31,20 +31,29 @@ class AdminModelChooser(AdminChooser):
 
         super(AdminModelChooser, self).__init__(**kwargs)
 
-    def get_value_data(self, value):
-        # return a dict of data required for rendering a widget with this value -
-        # namely, the ID and string representation
+    def get_instance(self, value):
         if value is None:
             return None
-        elif isinstance(value, self.target_model):
-            instance = value
-        else:  # assume this is an instance ID
-            instance = self.target_model.objects.get(pk=value)
+        if isinstance(value, self.target_model):
+            return value
+        # assume this is an instance ID
+        return self.target_model.objects.get(pk=value)
 
+    def get_value_data_from_instance(self, instance):
+        # return a dict of data required for rendering a widget with this value -
+        # namely, the ID and string representation
         return {
             'id': instance.pk,
             'display_title': str(instance),
         }
+
+    def get_value_data(self, value):
+        if value is None:
+            return None
+        instance = self.get_instance(value)
+        if instance is None:
+            return None
+        return self.get_value_data_from_instance(instance)
 
     def render_html(self, name, value, attrs):
         if WAGTAIL_VERSION >= (2, 12):

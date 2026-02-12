@@ -1,6 +1,6 @@
 from django.test import TestCase
 from django.urls import reverse
-from wagtail.core.models import Page
+from wagtail.models import Page
 from wagtail.tests.utils import WagtailTestUtils
 
 from tests.app.models import Author, DefaultManagerAuthor
